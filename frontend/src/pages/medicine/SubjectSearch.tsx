@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { describeMedicineError, isMedicineForbidden } from '../../api/medicineApi';
 import searchApi from '../../api/searchApi';
-import MedicineLayout from '../../components/medicine/MedicineLayout';
+import MedicineLayout, { PageTitle } from '../../components/medicine/MedicineLayout';
 import type { SubjectCandidate } from '../../types/medicine';
-import { applySubjectFilter, formatNgaySinh, parseSubjectFilter } from './subjectFilter';
+import { applySubjectFilter, parseSubjectFilter } from './subjectFilter';
 
 type ListState =
   | { kind: 'loading' }
@@ -15,7 +15,7 @@ type ListState =
 const PTID_HINT =
   'PTID gồm 7 chữ số (chữ số đầu từ 1 đến 9) và 1 chữ cái in hoa, ví dụ 1234567A. Hãy nhập phần đầu của PTID.';
 
-// Trang danh sách bệnh nhân
+// Danh sách người tham gia
 const SubjectSearch = () => {
   const navigate = useNavigate();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -45,63 +45,49 @@ const SubjectSearch = () => {
 
   return (
     <MedicineLayout>
-      <div className="mx-auto w-full lg:w-[70%]">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Danh sách bệnh nhân</h1>
-          </div>
+      <PageTitle section="Lâm sàng" title="Người tham gia" />
+
+      {list.kind === 'loading' && (
+        <p role="status" className="rounded-xl bg-white p-4 text-slate-600">
+          Đang tải danh sách người tham gia…
+        </p>
+      )}
+
+      {list.kind === 'denied' && (
+        <p role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-800">
+          Tài khoản của bạn không có quyền xem danh sách người tham gia.
+        </p>
+      )}
+
+      {list.kind === 'failure' && (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl bg-red-50 p-4 text-red-700">
+          <span>{list.message}</span>
           <button
             type="button"
-            disabled
-            title="Chức năng chưa được hỗ trợ"
-            className="cursor-not-allowed rounded-xl bg-slate-200 px-4 py-2 font-semibold text-slate-500"
+            onClick={retry}
+            className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-700"
           >
-            + Thêm bệnh nhân
+            Thử lại
           </button>
         </div>
+      )}
 
-        {list.kind === 'loading' && (
-          <p role="status" className="rounded-2xl bg-slate-50 p-4 text-slate-600">
-            Đang tải danh sách bệnh nhân…
-          </p>
-        )}
+      {list.kind === 'loaded' && list.items.length === 0 && (
+        <p role="status" className="rounded-xl bg-white p-4 text-slate-600">
+          Chưa có người tham gia nào.
+        </p>
+      )}
 
-        {list.kind === 'denied' && (
-          <p role="alert" className="rounded-2xl bg-amber-50 p-4 text-amber-800">
-            Tài khoản của bạn không có quyền xem danh sách bệnh nhân.
-          </p>
-        )}
-
-        {list.kind === 'failure' && (
-          <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl bg-red-50 p-4 text-red-700">
-            <span>{list.message}</span>
-            <button
-              type="button"
-              onClick={retry}
-              className="rounded-xl bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-700"
-            >
-              Thử lại
-            </button>
-          </div>
-        )}
-
-        {list.kind === 'loaded' && list.items.length === 0 && (
-          <p role="status" className="rounded-2xl bg-slate-50 p-4 text-slate-600">
-            Chưa có bệnh nhân nào.
-          </p>
-        )}
-
-        {list.kind === 'loaded' && list.items.length > 0 && (
-          <SubjectTable
-            items={list.items}
-            filterText={filterText}
-            onFilterChange={setFilterText}
-            visible={applySubjectFilter(list.items, filter)}
-            filter={filter}
-            onSelect={(subjectRef) => navigate(`/medicine/subjects/${subjectRef}`)}
-          />
-        )}
-      </div>
+      {list.kind === 'loaded' && list.items.length > 0 && (
+        <SubjectTable
+          items={list.items}
+          filterText={filterText}
+          onFilterChange={setFilterText}
+          visible={applySubjectFilter(list.items, filter)}
+          filter={filter}
+          onSelect={(subjectRef) => navigate(`/medicine/subjects/${subjectRef}`)}
+        />
+      )}
     </MedicineLayout>
   );
 };
@@ -118,7 +104,7 @@ interface SubjectTableProps {
 const SubjectTable = ({ items, visible, filterText, filter, onFilterChange, onSelect }: SubjectTableProps) => (
   <>
     <div className="mb-4">
-      <label htmlFor="ptid-filter" className="mb-2 block text-sm font-semibold text-slate-700">
+      <label htmlFor="ptid-filter" className="mb-2 block font-semibold text-slate-900">
         Lọc theo PTID
       </label>
       <input
@@ -128,41 +114,44 @@ const SubjectTable = ({ items, visible, filterText, filter, onFilterChange, onSe
         onChange={(event) => onFilterChange(event.target.value)}
         placeholder="Ví dụ: 1234567A"
         autoComplete="off"
-        aria-describedby="ptid-filter-result"
-        className="w-full max-w-xs rounded-xl border border-slate-300 px-4 py-2 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+        aria-describedby="ptid-filter-hint"
+        className="w-full max-w-md rounded-lg border border-slate-200 bg-white px-4 py-3 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
       />
-      <p id="ptid-filter-result" role="status" className="mt-2 text-sm text-slate-500">
-        {filter.kind === 'invalid' && <span className="text-amber-700">{PTID_HINT}</span>}
-        {filter.kind === 'prefix' && visible.length === 0 && `Không có PTID nào bắt đầu bằng “${filter.prefix}”.`}
-        {filter.kind !== 'invalid' && visible.length > 0 && `Hiển thị ${visible.length} / ${items.length} bệnh nhân.`}
-      </p>
+      {filter.kind === 'invalid' && (
+        <p id="ptid-filter-hint" role="status" className="mt-2 text-sm text-amber-700">
+          {PTID_HINT}
+        </p>
+      )}
+      {filter.kind === 'prefix' && visible.length === 0 && (
+        <p id="ptid-filter-hint" role="status" className="mt-2 text-sm text-slate-500">
+          Không có PTID nào bắt đầu bằng “{filter.prefix}”.
+        </p>
+      )}
     </div>
 
     {visible.length > 0 && (
-      <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+      <>
         <table className="w-full text-left text-slate-800">
-          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <thead className="bg-white text-slate-600">
             <tr>
-              <th scope="col" className="px-5 py-3">PTID</th>
-              <th scope="col" className="px-5 py-3">Tên</th>
-              <th scope="col" className="px-5 py-3">Ngày sinh</th>
-              <th scope="col" className="px-5 py-3"><span className="sr-only">Xem</span></th>
+              <th scope="col" className="px-4 py-3 font-medium">PTID</th>
+              <th scope="col" className="px-4 py-3 font-medium">Họ tên</th>
+              <th scope="col" className="w-40 px-4 py-3 font-medium">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200 border-b border-slate-200">
             {visible.map((item, index) => (
               // subjectRef có thể trùng (một PTID nhiều dòng)
-              <tr key={`${item.subjectRef}-${index}`} className="transition hover:bg-blue-50/60">
+              <tr key={`${item.subjectRef}-${index}`}>
                 {/* Giữ nguyên khoảng trắng của PTID */}
-                <td className="whitespace-pre px-5 py-3 font-mono font-semibold">{item.ptid ?? '—'}</td>
-                <td className="px-5 py-3">{item.ten ?? '—'}</td>
-                <td className="px-5 py-3 text-slate-600">{formatNgaySinh(item.ngaySinh)}</td>
-                <td className="px-5 py-3 text-right">
+                <td className="whitespace-pre px-4 py-4">{item.ptid ?? '—'}</td>
+                <td className="px-4 py-4">{item.ten ?? '—'}</td>
+                <td className="px-4 py-3">
                   <button
                     type="button"
                     onClick={() => onSelect(item.subjectRef)}
-                    aria-label={`Xem ${item.ptid ?? 'bệnh nhân không có PTID'}`}
-                    className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    aria-label={`Xem ${item.ptid ?? 'người tham gia không có PTID'}`}
+                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-blue-600 transition hover:bg-blue-50"
                   >
                     Xem
                   </button>
@@ -171,7 +160,10 @@ const SubjectTable = ({ items, visible, filterText, filter, onFilterChange, onSe
             ))}
           </tbody>
         </table>
-      </div>
+        <p role="status" className="mt-4 text-sm text-slate-500">
+          Hiển thị {visible.length} / {items.length} người tham gia.
+        </p>
+      </>
     )}
   </>
 );

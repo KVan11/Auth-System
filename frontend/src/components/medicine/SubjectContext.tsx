@@ -16,7 +16,7 @@ interface SubjectContextProps {
   children: (subject: SubjectOverview) => ReactNode;
 }
 
-// Tải bệnh nhân đang chọn từ server; đổi bệnh nhân thì bỏ dữ liệu cũ ngay
+// Tải người tham gia đang chọn từ server; đổi người thì bỏ dữ liệu cũ ngay
 const SubjectContext = ({ subjectRef, children }: SubjectContextProps) => {
   // Kết quả của subjectRef khác thì coi như đang tải
   const [result, setResult] = useState<{ subjectRef: string; attempt: number; value: Result } | null>(null);
@@ -42,18 +42,18 @@ const SubjectContext = ({ subjectRef, children }: SubjectContextProps) => {
 
   if (current === null) {
     return (
-      <p role="status" className="rounded-2xl bg-slate-50 p-4 text-slate-600">
-        Đang tải thông tin bệnh nhân…
+      <p role="status" className="rounded-xl bg-white p-4 text-slate-600">
+        Đang tải thông tin người tham gia…
       </p>
     );
   }
 
   if (current.kind === 'notFound') {
     return (
-      <div role="alert" className="rounded-2xl bg-amber-50 p-4 text-amber-800">
-        <p>Không tìm thấy bệnh nhân.</p>
+      <div role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-800">
+        <p>Không tìm thấy người tham gia.</p>
         <Link to="/medicine/subjects" className="mt-2 inline-block font-semibold text-blue-600 hover:underline">
-          Chọn bệnh nhân khác
+          ← Quay lại danh sách
         </Link>
       </div>
     );
@@ -61,15 +61,15 @@ const SubjectContext = ({ subjectRef, children }: SubjectContextProps) => {
 
   if (current.kind === 'denied') {
     return (
-      <p role="alert" className="rounded-2xl bg-amber-50 p-4 text-amber-800">
-        Tài khoản của bạn không có quyền xem bệnh nhân này.
+      <p role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-800">
+        Tài khoản của bạn không có quyền xem người tham gia này.
       </p>
     );
   }
 
   if (current.kind === 'failure') {
     return (
-      <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl bg-red-50 p-4 text-red-700">
+      <div role="alert" className="flex items-center justify-between gap-4 rounded-xl bg-red-50 p-4 text-red-700">
         <span>{current.message}</span>
         <button
           type="button"
@@ -82,18 +82,7 @@ const SubjectContext = ({ subjectRef, children }: SubjectContextProps) => {
     );
   }
 
-  return (
-    <>
-      {/* PTID luôn hiển thị */}
-      <p className="mb-6 rounded-2xl bg-blue-50 p-4 text-blue-900">
-        Bệnh nhân đang chọn — PTID:{' '}
-        <strong data-testid="selected-ptid" className="whitespace-pre font-mono">
-          {current.subject.ptid ?? '—'}
-        </strong>
-      </p>
-      {children(current.subject)}
-    </>
-  );
+  return <>{children(current.subject)}</>;
 };
 
 export default SubjectContext;

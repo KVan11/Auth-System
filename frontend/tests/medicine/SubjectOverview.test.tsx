@@ -1,14 +1,19 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import basicInformationApi from '../../src/api/basicInformationApi';
 import searchApi from '../../src/api/searchApi';
 import SubjectOverview from '../../src/pages/medicine/SubjectOverview';
-import type { SubjectOverview as Overview } from '../../src/types/medicine';
+import type { BasicInformationItem, SubjectOverview as Overview } from '../../src/types/medicine';
 
-// Test trang tổng quan và bệnh nhân đang chọn
+// Test trang chi tiết người tham gia
 vi.mock('../../src/api/searchApi', () => ({ default: { listSubjects: vi.fn(), getSubject: vi.fn() } }));
+vi.mock('../../src/api/basicInformationApi', () => ({ default: { get: vi.fn() } }));
 const getSubject = vi.mocked(searchApi.getSubject);
+const getBasicInformation = vi.mocked(basicInformationApi.get);
+
+const ROW: BasicInformationItem = { ten: 'Nguyễn Văn A' };
 
 const httpError = (status: number, code: string, message: string) => {
   const config = { headers: {} } as InternalAxiosRequestConfig;
@@ -24,7 +29,13 @@ const deferred = <T,>() => {
   return { promise, resolve };
 };
 
-// Liên kết để đổi bệnh nhân trong test
+const withItems = (items: BasicInformationItem[]) =>
+  getBasicInformation.mockImplementation(async (subjectRef) => ({ subjectRef, ptid: '1000001A', items }));
+
+// Giá trị hiển thị bên cạnh một nhãn
+const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
+
+// Liên kết để đổi người trong test
 const renderOverview = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -39,30 +50,85 @@ const renderOverview = (path: string) =>
 
 beforeEach(() => {
   getSubject.mockReset();
+  getBasicInformation.mockReset();
+  withItems([ROW]);
 });
 
 describe('SubjectOverview', () => {
-  it('asks Medicine for the subject in the address and shows its PTID with the sections area', async () => {
+  it('shows only PTID and name of the subject in the address', async () => {
     getSubject.mockResolvedValue({ subjectRef: '20', ptid: '1000001A' });
 
     renderOverview('/medicine/subjects/20');
 
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin bệnh nhân');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin người tham gia');
     expect(await screen.findByTestId('selected-ptid')).toHaveTextContent('1000001A');
+    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    // Đã bỏ số điện thoại và địa chỉ
+    expect(screen.queryByText(/Số điện thoại|Địa chỉ/)).not.toBeInTheDocument();
     expect(getSubject).toHaveBeenCalledWith('20', expect.any(AbortSignal));
-    expect(screen.getByRole('heading', { name: 'Phân hệ' })).toBeInTheDocument();
+    expect(getBasicInformation).toHaveBeenCalledWith('20', expect.any(AbortSignal));
+    expect(screen.getByRole('heading', { name: 'Thông tin người tham gia' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Xuất lịch hẹn (Excel)' })).toBeInTheDocument();
-    // Chỉ hiện PTID
-    expect(screen.queryByText(/Tên|Ngày sinh/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '← Danh sách bệnh nhân' })).toHaveAttribute('href', '/medicine/subjects');
+    expect(screen.getByRole('link', { name: '← Quay lại danh sách' })).toHaveAttribute('href', '/medicine/subjects');
   });
 
-  it('shows the stored PTID unchanged and a dash when it is missing', async () => {
+  it('shows a dash for a missing name and for a missing PTID', async () => {
     getSubject.mockResolvedValue({ subjectRef: '26', ptid: null });
+    withItems([{ ten: null }]);
 
     renderOverview('/medicine/subjects/26');
 
     expect(await screen.findByTestId('selected-ptid')).toHaveTextContent('—');
+    await screen.findByText('Họ tên');
+    expect(valueOf('Họ tên')).toHaveTextContent('—');
+  });
+
+  it('says "no information yet" (not an error) when there is no row', async () => {
+    getSubject.mockResolvedValue({ subjectRef: '20', ptid: '1000001A' });
+    withItems([]);
+
+    renderOverview('/medicine/subjects/20');
+
+    expect(await screen.findByText(/Chưa có thông tin cư trú/)).toBeInTheDocument();
+    expect(screen.queryByText('Họ tên')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows every row of a repeated PTID separately', async () => {
+    getSubject.mockResolvedValue({ subjectRef: '20', ptid: '1000001A' });
+    withItems([ROW, { ten: 'Nguyễn Văn B' }]);
+
+    renderOverview('/medicine/subjects/20');
+
+    expect(await screen.findByText(/có 2 dòng thông tin cư trú/)).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Dòng 1')).getByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Dòng 2')).getByText('Nguyễn Văn B')).toBeInTheDocument();
+  });
+
+  it('shows a basic-information failure and retries it', async () => {
+    getSubject.mockResolvedValue({ subjectRef: '20', ptid: '1000001A' });
+    getBasicInformation.mockRejectedValueOnce(httpError(503, 'MEDICINE_DB_UNAVAILABLE', 'Không kết nối được cơ sở dữ liệu Medicine.'));
+
+    renderOverview('/medicine/subjects/20');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được cơ sở dữ liệu Medicine.');
+    expect(screen.queryByText(/Chưa có thông tin cư trú/)).not.toBeInTheDocument();
+    // PTID vẫn hiện
+    expect(screen.getByTestId('selected-ptid')).toHaveTextContent('1000001A');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(getBasicInformation).toHaveBeenCalledTimes(2);
+  });
+
+  it('explains denied basic information', async () => {
+    getSubject.mockResolvedValue({ subjectRef: '20', ptid: '1000001A' });
+    getBasicInformation.mockRejectedValue(httpError(403, 'MEDICINE_FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.'));
+
+    renderOverview('/medicine/subjects/20');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền xem thông tin cơ bản');
   });
 
   it('reports "not found" for a missing, out-of-scope or malformed reference', async () => {
@@ -70,10 +136,10 @@ describe('SubjectOverview', () => {
 
     renderOverview('/medicine/subjects/abc');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy bệnh nhân.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy người tham gia.');
     expect(screen.queryByTestId('selected-ptid')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Phân hệ' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xuất lịch hẹn (Excel)' })).not.toBeInTheDocument();
+    expect(getBasicInformation).not.toHaveBeenCalled();
   });
 
   it('explains denied access', async () => {
@@ -81,7 +147,7 @@ describe('SubjectOverview', () => {
 
     renderOverview('/medicine/subjects/20');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền xem bệnh nhân này');
+    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền xem người tham gia này');
   });
 
   it('shows a failure distinct from "not found" and retries', async () => {
@@ -91,7 +157,7 @@ describe('SubjectOverview', () => {
     renderOverview('/medicine/subjects/20');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được cơ sở dữ liệu Medicine.');
-    expect(screen.queryByText('Không tìm thấy bệnh nhân.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không tìm thấy người tham gia.')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
@@ -112,13 +178,28 @@ describe('SubjectOverview', () => {
     expect(firstSignal.aborted).toBe(true);
     expect(getSubject).toHaveBeenLastCalledWith('21', expect.any(AbortSignal));
 
-    // Phản hồi muộn của bệnh nhân cũ bị bỏ qua
+    // Phản hồi muộn của người cũ bị bỏ qua
     await act(async () => first.resolve({ subjectRef: '20', ptid: '1000001A' }));
     expect(screen.queryByTestId('selected-ptid')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin bệnh nhân');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin người tham gia');
 
     await act(async () => second.resolve({ subjectRef: '21', ptid: '1000002B' }));
     expect(screen.getByTestId('selected-ptid')).toHaveTextContent('1000002B');
+  });
+
+  it('cancels the old basic-information request when another subject is opened', async () => {
+    getSubject.mockImplementation(async (subjectRef) => ({ subjectRef, ptid: subjectRef === '20' ? '1000001A' : '1000002B' }));
+    getBasicInformation.mockReturnValueOnce(new Promise(() => {}));
+
+    renderOverview('/medicine/subjects/20');
+    await screen.findByTestId('selected-ptid');
+    const firstSignal = getBasicInformation.mock.calls[0]![1]!;
+
+    fireEvent.click(screen.getByRole('link', { name: 'sang 21' }));
+
+    expect(firstSignal.aborted).toBe(true);
+    expect(await screen.findByTestId('selected-ptid')).toHaveTextContent('1000002B');
+    expect(getBasicInformation).toHaveBeenLastCalledWith('21', expect.any(AbortSignal));
   });
 
   it('hides the loaded subject as soon as another one is selected', async () => {
@@ -131,7 +212,8 @@ describe('SubjectOverview', () => {
     fireEvent.click(screen.getByRole('link', { name: 'sang 21' }));
 
     expect(screen.queryByText('1000001A')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin bệnh nhân');
+    expect(screen.queryByText('Nguyễn Văn A')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải thông tin người tham gia');
   });
 
   it('asks Medicine again when returning to a subject instead of reusing earlier data', async () => {

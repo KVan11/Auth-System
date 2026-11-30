@@ -109,6 +109,11 @@ describe('GET /api/medicine/access', () => {
         throw new Error('not used');
       },
     },
+    basicInformation: {
+      listByPtid: async () => {
+        throw new Error('not used');
+      },
+    },
     visitSchedule: async () => {
       throw new Error('not used');
     },

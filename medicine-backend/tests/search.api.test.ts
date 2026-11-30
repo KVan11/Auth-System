@@ -35,6 +35,11 @@ const buildApp = (search: SearchService = service) =>
     verifyIdentity: createJwtIdentityVerifier(SECRET),
     frontendOrigin: FRONTEND_ORIGIN,
     search,
+    basicInformation: {
+      listByPtid: async () => {
+        throw new Error('not used');
+      },
+    },
     visitSchedule: async () => {
       throw new Error('not used');
     },

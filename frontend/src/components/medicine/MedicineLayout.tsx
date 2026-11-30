@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import authApi from '../../api/authApi';
 import { clearAuthSession, getRefreshToken } from '../../api/authStorage';
 
@@ -80,26 +80,49 @@ const AccountMenu = () => {
   );
 };
 
-// Khung chung toàn trang cho các trang Medicine
+const navItemClass = ({ isActive }: { isActive: boolean }) =>
+  `block rounded-lg px-3 py-2 ${isActive ? 'bg-blue-50 font-medium text-blue-600' : 'text-slate-600 hover:bg-slate-100'}`;
+
+// Chỉ liệt kê chức năng đã có
+const Sidebar = () => (
+  <aside className="border-b border-slate-200 bg-white px-4 py-6 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
+    <nav aria-label="Điều hướng Medicine">
+      <p className="px-3 py-2 font-semibold text-slate-900">Lâm sàng</p>
+      {/* Lùi vào + đường kẻ trái: mục con của Lâm sàng */}
+      <ul className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3">
+        <li>
+          <NavLink to="/medicine/subjects" className={navItemClass}>
+            Người tham gia
+          </NavLink>
+        </li>
+      </ul>
+    </nav>
+  </aside>
+);
+
+// Breadcrumb + tiêu đề + mô tả của một trang
+export const PageTitle = ({ section, title, description }: { section: string; title: string; description?: string }) => (
+  <div className="mb-6">
+    <p className="text-sm text-slate-500">
+      {section} / {title}
+    </p>
+    <h1 className="mt-2 text-3xl font-bold text-slate-900">{title}</h1>
+    {description && <p className="mt-2 text-slate-500">{description}</p>}
+  </div>
+);
+
 const MedicineLayout = ({ children }: { children: ReactNode }) => (
-  <div className="min-h-screen bg-white">
-    <header className="border-b border-slate-200 bg-white">
-      {/* 3 cột: tên ứng dụng | menu ở giữa | người dùng */}
-      <div className="grid grid-cols-3 items-center gap-4 px-8 py-4 text-sm font-semibold">
-        <Link to="/medicine" className="justify-self-start text-xl font-bold text-slate-900">
-          Medicine
-        </Link>
-        <nav aria-label="Điều hướng Medicine" className="justify-self-center">
-          <Link to="/medicine/subjects" className="text-slate-600 hover:text-blue-600">
-            Danh sách bệnh nhân
-          </Link>
-        </nav>
-        <div className="justify-self-end">
-          <AccountMenu />
-        </div>
-      </div>
+  <div className="flex min-h-screen flex-col bg-slate-50">
+    <header className="flex items-center justify-between border-b border-slate-200 bg-white px-8 py-4 text-sm font-semibold">
+      <Link to="/medicine" className="text-xl font-bold text-slate-900">
+        Medicine
+      </Link>
+      <AccountMenu />
     </header>
-    <main className="px-8 py-8">{children}</main>
+    <div className="flex flex-1 flex-col md:flex-row">
+      <Sidebar />
+      <main className="min-w-0 flex-1 px-8 py-8">{children}</main>
+    </div>
   </div>
 );
 

@@ -37,19 +37,19 @@ const MedicineWorkspace = () => {
       <h1 className="mb-4 text-3xl font-bold text-slate-900">Khu vực làm việc</h1>
 
       {access.kind === 'checking' && (
-        <p role="status" className="rounded-2xl bg-slate-50 p-4 text-slate-600">
+        <p role="status" className="rounded-xl bg-white p-4 text-slate-600">
           Đang kiểm tra quyền truy cập…
         </p>
       )}
 
       {access.kind === 'denied' && (
-        <p role="alert" className="rounded-2xl bg-amber-50 p-4 text-amber-800">
+        <p role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-800">
           Tài khoản của bạn không có quyền vào khu vực Medicine.
         </p>
       )}
 
       {access.kind === 'failure' && (
-        <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl bg-red-50 p-4 text-red-700">
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl bg-red-50 p-4 text-red-700">
           <span>{access.message}</span>
           <button
             type="button"

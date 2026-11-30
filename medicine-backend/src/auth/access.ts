@@ -4,7 +4,12 @@ import type { RequestHandler } from 'express';
 import { forbidden } from '../errors.js';
 import type { MedicineIdentity, VerifyIdentity } from './identity.js';
 
-export type MedicineOperation = 'medicine.enter' | 'subject.search' | 'subject.view' | 'export.visitSchedule';
+export type MedicineOperation =
+  | 'medicine.enter'
+  | 'subject.search'
+  | 'subject.view'
+  | 'basicInformation.view'
+  | 'export.visitSchedule';
 
 // So khớp chính xác, 'admin' không được
 const isAdmin = (identity: MedicineIdentity) => identity.role === 'ADMIN';
@@ -13,6 +18,7 @@ const DECISIONS: Record<MedicineOperation, (identity: MedicineIdentity) => boole
   'medicine.enter': isAdmin,
   'subject.search': isAdmin,
   'subject.view': isAdmin,
+  'basicInformation.view': isAdmin,
   'export.visitSchedule': isAdmin,
 };
 

@@ -20,3 +20,15 @@ export interface SubjectOverview {
   subjectRef: string;
   ptid: string | null;
 }
+
+// Một dòng DEM-02a của người tham gia
+export interface BasicInformationItem {
+  ten: string | null;
+}
+
+export interface BasicInformation {
+  subjectRef: string;
+  ptid: string | null;
+  // Thường 0 hoặc 1 dòng; PTID trùng thì có nhiều dòng, không gộp
+  items: BasicInformationItem[];
+}

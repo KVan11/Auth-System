@@ -6,7 +6,7 @@ import searchApi from '../../src/api/searchApi';
 import SubjectSearch from '../../src/pages/medicine/SubjectSearch';
 import type { SubjectCandidate } from '../../src/types/medicine';
 
-// Test trang danh sách bệnh nhân
+// Test trang danh sách người tham gia
 vi.mock('../../src/api/searchApi', () => ({ default: { listSubjects: vi.fn(), getSubject: vi.fn() } }));
 const listSubjects = vi.mocked(searchApi.listSubjects);
 
@@ -55,12 +55,12 @@ beforeEach(() => {
 });
 
 describe('SubjectSearch loading and outcomes', () => {
-  it('shows loading, then every candidate with PTID, name and birth date', async () => {
+  it('shows loading, then every candidate with PTID and name only', async () => {
     const pending = deferred<SubjectCandidate[]>();
     listSubjects.mockReturnValue(pending.promise);
 
     renderSearch();
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải danh sách bệnh nhân');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải danh sách người tham gia');
 
     await act(async () => pending.resolve(ITEMS));
 
@@ -68,11 +68,10 @@ describe('SubjectSearch loading and outcomes', () => {
     expect(ptidsShown()).toEqual([' 1000008h ', '1000001A', '1000002B', '1000011K', '1000011K', '12345678', '—']);
     const first = within(rows()[1]!).getAllByRole('cell');
     expect(first[1]).toHaveTextContent('Nguyễn Văn A');
-    expect(first[2]).toHaveTextContent('12/05/1990');
+    expect(screen.queryByText('12/05/1990')).not.toBeInTheDocument();
     const unnamed = within(rows()[2]!).getAllByRole('cell');
     expect(unnamed[1]).toHaveTextContent('—');
-    expect(unnamed[2]).toHaveTextContent('—');
-    expect(screen.getByText('Hiển thị 7 / 7 bệnh nhân.')).toBeInTheDocument();
+    expect(screen.getByText('Hiển thị 7 / 7 người tham gia.')).toBeInTheDocument();
   });
 
   it('shows an empty list as its own successful state without offering to create a subject', async () => {
@@ -80,11 +79,11 @@ describe('SubjectSearch loading and outcomes', () => {
 
     renderSearch();
 
-    expect(await screen.findByText('Chưa có bệnh nhân nào.')).toBeInTheDocument();
+    expect(await screen.findByText('Chưa có người tham gia nào.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // Không có dòng nào để xem; nút thêm bệnh nhân bị vô hiệu hoá
+    // Chưa làm chức năng thêm nên không có nút thêm
     expect(screen.queryByRole('button', { name: /^Xem/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '+ Thêm bệnh nhân' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Thêm/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -95,11 +94,11 @@ describe('SubjectSearch loading and outcomes', () => {
     renderSearch();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được cơ sở dữ liệu Medicine.');
-    expect(screen.queryByText('Chưa có bệnh nhân nào.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có người tham gia nào.')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
-    expect(await screen.findByText('Hiển thị 7 / 7 bệnh nhân.')).toBeInTheDocument();
+    expect(await screen.findByText('Hiển thị 7 / 7 người tham gia.')).toBeInTheDocument();
     expect(listSubjects).toHaveBeenCalledTimes(2);
   });
 
@@ -108,7 +107,7 @@ describe('SubjectSearch loading and outcomes', () => {
 
     renderSearch();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền xem danh sách bệnh nhân');
+    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền xem danh sách người tham gia');
     expect(screen.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument();
   });
 
@@ -196,17 +195,14 @@ describe('SubjectSearch PTID prefix filter', () => {
 });
 
 describe('SubjectSearch selection', () => {
-  it('shows the add-subject button as disabled; clicking it does nothing', async () => {
+  it('shows the page title and no add button (not built yet)', async () => {
     listSubjects.mockResolvedValue(ITEMS);
     renderSearch();
     await screen.findByRole('table');
 
-    const add = screen.getByRole('button', { name: '+ Thêm bệnh nhân' });
-    expect(add).toBeDisabled();
-    fireEvent.click(add);
-
-    expect(screen.queryByText(/Tổng quan của/)).not.toBeInTheDocument();
-    expect(listSubjects).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'Người tham gia' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Thêm/ })).not.toBeInTheDocument();
   });
 
   it('does not open a single remaining candidate automatically; the user must press "Xem"', async () => {
@@ -238,7 +234,7 @@ describe('SubjectSearch selection', () => {
     renderSearch();
     await screen.findByRole('table');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xem bệnh nhân không có PTID' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xem người tham gia không có PTID' }));
 
     expect(screen.getByText('Tổng quan của 26')).toBeInTheDocument();
   });

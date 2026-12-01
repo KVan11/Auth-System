@@ -5,6 +5,8 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { requireAccess } from './auth/access.js';
 import type { VerifyIdentity } from './auth/identity.js';
 import { errorCode, notFound, toErrorResponse } from './errors.js';
+import type { BasicInformationRepository } from './modules/basic-information/repository.js';
+import { createBasicInformationRouter } from './modules/basic-information/routes.js';
 import type { VisitScheduleExport } from './modules/exports/visit-schedule/excel.js';
 import { createVisitScheduleRouter } from './modules/exports/visit-schedule/routes.js';
 import { createSearchRouter } from './modules/search/routes.js';
@@ -16,10 +18,18 @@ export interface AppDependencies {
   verifyIdentity: VerifyIdentity;
   frontendOrigin: string;
   search: SearchService;
+  basicInformation: BasicInformationRepository;
   visitSchedule: VisitScheduleExport;
 }
 
-export const createApp = ({ checkDatabase, verifyIdentity, frontendOrigin, search, visitSchedule }: AppDependencies) => {
+export const createApp = ({
+  checkDatabase,
+  verifyIdentity,
+  frontendOrigin,
+  search,
+  basicInformation,
+  visitSchedule,
+}: AppDependencies) => {
   const app = express();
   app.disable('x-powered-by');
 
@@ -39,6 +49,7 @@ export const createApp = ({ checkDatabase, verifyIdentity, frontendOrigin, searc
   });
 
   app.use('/api/medicine', createSearchRouter({ verifyIdentity, search }));
+  app.use('/api/medicine', createBasicInformationRouter({ verifyIdentity, search, repository: basicInformation }));
   app.use('/api/medicine', createVisitScheduleRouter({ verifyIdentity, search, visitSchedule }));
 
   app.use((_req, _res, next) => {

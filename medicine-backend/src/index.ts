@@ -10,6 +10,7 @@ import { createJwtIdentityVerifier } from './auth/identity.js';
 import { ConfigError, loadConfig, type MedicineConfig } from './config.js';
 import { createMedicineDb, type MedicineDb } from './db.js';
 import { errorCode } from './errors.js';
+import { createBasicInformationRepository } from './modules/basic-information/repository.js';
 import { createVisitScheduleExport } from './modules/exports/visit-schedule/excel.js';
 import { createVisitScheduleRepository } from './modules/exports/visit-schedule/repository.js';
 import { createSearchRepository } from './modules/search/repository.js';
@@ -40,6 +41,7 @@ export const startServer = async ({ config, db }: { config: MedicineConfig; db: 
     verifyIdentity: createJwtIdentityVerifier(config.jwtSecret),
     frontendOrigin: config.frontendOrigin,
     search,
+    basicInformation: createBasicInformationRepository(db.pool),
     visitSchedule,
   });
 

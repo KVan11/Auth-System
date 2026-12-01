@@ -10,7 +10,7 @@ import { createVisitScheduleRepository } from '../../../src/modules/exports/visi
 import { createVisitScheduleExport } from '../../../src/modules/exports/visit-schedule/excel.js';
 import type { SearchService } from '../../../src/modules/search/types.js';
 
-// Test API xuất lịch hẹn VS-01 (contracts/exports/visit-schedule.md), chỉ ADMIN
+// Test API xuất lịch hẹn VS-01, chỉ ADMIN
 
 const SECRET = 'shared-test-secret';
 const FRONTEND_ORIGIN = 'http://localhost:5173';
@@ -34,6 +34,11 @@ const buildApp = (visitSchedule = createVisitScheduleExport({ repository: create
     verifyIdentity: createJwtIdentityVerifier(SECRET),
     frontendOrigin: FRONTEND_ORIGIN,
     search: search as unknown as SearchService,
+    basicInformation: {
+      listByPtid: async () => {
+        throw new Error('not used');
+      },
+    },
     visitSchedule,
   });
 

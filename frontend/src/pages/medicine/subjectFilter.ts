@@ -20,10 +20,3 @@ export const applySubjectFilter = (items: SubjectCandidate[], filter: SubjectFil
   if (filter.kind === 'invalid') return [];
   return items.filter((item) => item.ptid !== null && item.ptid.startsWith(filter.prefix));
 };
-
-// 'YYYY-MM-DD' → 'dd/mm/yyyy'; null → '—'
-export const formatNgaySinh = (value: string | null) => {
-  if (value === null) return '—';
-  const [year, month, day] = value.split('-');
-  return `${day}/${month}/${year}`;
-};

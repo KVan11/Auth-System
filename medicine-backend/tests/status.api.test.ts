@@ -26,13 +26,19 @@ const search = {
   },
 };
 
+const basicInformation = {
+  listByPtid: async () => {
+    throw new Error('basic information must not be called');
+  },
+};
+
 // Xuất Excel không dùng trong file này
 const visitSchedule = async () => {
   throw new Error('visit schedule must not be called');
 };
 
 const buildApp = (checkDatabase: () => Promise<void> = async () => {}) =>
-  createApp({ checkDatabase, verifyIdentity, frontendOrigin: FRONTEND_ORIGIN, search, visitSchedule });
+  createApp({ checkDatabase, verifyIdentity, frontendOrigin: FRONTEND_ORIGIN, search, basicInformation, visitSchedule });
 
 afterEach(() => {
   vi.restoreAllMocks();
